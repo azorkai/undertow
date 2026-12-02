@@ -1,0 +1,5 @@
+/target
+/docs/screens/*.tmp
+*.log
+.DS_Store
+Thumbs.db

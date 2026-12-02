@@ -1,0 +1,55 @@
+[package]
+name = "undertow"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+description = "A lightweight native desktop music player for Navidrome, Subsonic and Jellyfin, written in Rust: gapless, lossless, bit-perfect playback without Electron."
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+repository = "https://github.com/azorkai/undertow"
+homepage = "https://github.com/azorkai/undertow"
+keywords = ["music-player", "subsonic", "navidrome", "jellyfin", "bit-perfect"]
+categories = ["multimedia::audio", "gui"]
+
+[dependencies]
+eframe = { version = "0.38", default-features = false, features = ["accesskit", "default_fonts", "system_fonts", "glow", "wayland", "x11", "clipboard", "links"] }
+egui = "0.38"
+ureq = { version = "3", default-features = false, features = ["rustls", "gzip", "json"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp"] }
+directories = "6"
+log = "0.4"
+anyhow = "1"
+env_logger = { version = "0.11", default-features = false, features = ["humantime"] }
+rand = "0.9"
+md-5 = "0.11"
+keyring = "4"
+symphonia = { version = "0.6", default-features = false, features = ["flac", "alac", "mp3", "aac", "vorbis", "pcm", "ogg", "wav", "isomp4", "mkv", "aiff", "id3v2", "id3v1"] }
+opus-decoder = "0.1"
+cpal = "0.18"
+rubato = "5.1"
+audioadapter-buffers = "5.1"
+ringbuf = "0.6"
+raw-window-handle = "0.6"
+souvlaki = { version = "0.9", default-features = false, features = ["use_zbus"] }
+
+[target.'cfg(windows)'.dependencies]
+wasapi = "0.28"
+windows-sys = { version = "0.61", features = ["Win32_System_Console"] }
+
+[dev-dependencies]
+egui_kittest = { version = "0.38", features = ["wgpu", "snapshot"] }
+egui_system_font_provider = "0.38"
+flacenc = "0.5"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+strip = true
+panic = "abort"
+
+[profile.dev.package."*"]
+opt-level = 2
