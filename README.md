@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/art/banner.png" width="800" alt="undertow, a native desktop music player for Navidrome, Jellyfin and Subsonic servers: the now-playing screen with the signal path panel, over its own blurred album cover">
+</p>
+
 # Undertow
 
 A fast, native desktop music player for your own server. Undertow streams from **Navidrome, Gonic, Airsonic and any other OpenSubsonic/Subsonic server, and from Jellyfin**, and plays your lossless library **gapless** and **bit-perfect**, with **WASAPI exclusive mode on Windows**. It is written in Rust with a GPU-accelerated immediate-mode UI. There is no Electron, no web view and no background runtime: one small executable for Windows, macOS and Linux.
