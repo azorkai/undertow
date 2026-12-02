@@ -39,6 +39,9 @@ souvlaki = { version = "0.9", default-features = false, features = ["use_zbus"] 
 wasapi = "0.28"
 windows-sys = { version = "0.61", features = ["Win32_System_Console"] }
 
+[build-dependencies]
+winresource = "0.1"
+
 [dev-dependencies]
 egui_kittest = { version = "0.38", features = ["wgpu", "snapshot"] }
 egui_system_font_provider = "0.38"
