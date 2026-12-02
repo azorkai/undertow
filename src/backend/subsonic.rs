@@ -53,6 +53,9 @@ pub struct SubsonicBackend {
     http: Arc<dyn Http>,
     base: String,
     auth: Auth,
+    /// Salt reused for cover URLs, so one cover is always the same URL (the image cache is keyed
+    /// by URL; a fresh salt per call made every frame a cache miss and a new download).
+    cover_salt: String,
 }
 
 fn md5_hex(s: &str) -> String {
@@ -224,15 +227,19 @@ impl SubsonicBackend {
             http,
             base: base.trim_end_matches('/').to_string(),
             auth,
+            cover_salt: random_salt(),
         }
     }
 
     fn auth_params(&self) -> Vec<(String, String)> {
+        self.auth_params_salted(random_salt())
+    }
+
+    fn auth_params_salted(&self, salt: String) -> Vec<(String, String)> {
         let mut p = Vec::with_capacity(6);
         match &self.auth {
             Auth::ApiKey(k) => p.push(("apiKey".into(), k.clone())),
             Auth::Password { user, password } => {
-                let salt = random_salt();
                 p.push(("u".into(), user.clone()));
                 p.push(("t".into(), md5_hex(&format!("{password}{salt}"))));
                 p.push(("s".into(), salt));
@@ -568,10 +575,10 @@ impl MusicBackend for SubsonicBackend {
     }
 
     fn cover_url(&self, cover_id: &str, size: u32) -> String {
-        self.url(
-            "getCoverArt",
-            &[("id", cover_id.to_string()), ("size", size.to_string())],
-        )
+        let mut all = self.auth_params_salted(self.cover_salt.clone());
+        all.push(("id".into(), cover_id.to_string()));
+        all.push(("size".into(), size.to_string()));
+        url_with(&self.base, "/rest/getCoverArt", &all)
     }
 
     fn report(&self, track: &Track, _position: f64, what: PlayReport) -> Result<()> {
@@ -950,6 +957,14 @@ mod tests {
         assert_eq!(l.lines.len(), 2);
         http.reply(200, err).reply(200, err);
         assert!(b.lyrics(&t).unwrap().is_none());
+    }
+
+    #[test]
+    fn cover_url_is_stable_so_the_image_cache_can_hit() {
+        let http = Arc::new(MockHttp::new());
+        let b = backend(&http, pw());
+        assert_eq!(b.cover_url("al-1", 300), b.cover_url("al-1", 300));
+        assert_ne!(b.url("ping", &[]), b.url("ping", &[]));
     }
 
     #[test]
