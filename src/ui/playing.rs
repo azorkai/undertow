@@ -1,6 +1,6 @@
 //! Now playing: large cover, signal path details and lyrics (synchronised when the server has them).
 
-use egui::{Align, Layout, RichText, Sense, Ui, vec2};
+use egui::{Align, Layout, RichText, Sense, Ui};
 
 use crate::app::{Act, App, View};
 use crate::audio::engine::PlayState;
@@ -33,9 +33,10 @@ pub fn draw(app: &mut App, ui: &mut Ui) {
         {
             app.acts.push(Act::Back);
         }
-        let side = (ui.available_width() * 0.36)
-            .clamp(240.0, 420.0)
-            .min((ui.available_height() - 390.0).max(200.0));
+        // The cover takes the height that is left after the title, seek bar and buttons.
+        let side = (ui.available_width() * 0.40)
+            .clamp(220.0, 460.0)
+            .min((ui.available_height() - 215.0).max(200.0));
         ui.vertical(|ui| {
             ui.set_width(side);
             egui::ScrollArea::vertical()
@@ -58,7 +59,7 @@ pub fn draw(app: &mut App, ui: &mut Ui) {
                         .size(15.0)
                         .color(pal.accent);
                     if ui
-                        .add(egui::Label::new(artist).sense(Sense::click()))
+                        .add(egui::Label::new(artist).sense(Sense::click()).truncate())
                         .clicked()
                         && let Some(id) = &track.artist_id
                     {
@@ -66,15 +67,29 @@ pub fn draw(app: &mut App, ui: &mut Ui) {
                     }
                     let album = RichText::new(&track.album).size(13.5).color(pal.weak);
                     if ui
-                        .add(egui::Label::new(album).sense(Sense::click()))
+                        .add(egui::Label::new(album).sense(Sense::click()).truncate())
                         .clicked()
                         && let Some(id) = &track.album_id
                     {
                         app.acts.push(Act::Go(View::Album(id.clone())));
                     }
-                    ui.add_space(8.0);
+                    ui.add_space(6.0);
+                    let (pos, dur) = (app.snap.position, app.snap.duration.max(track.duration));
+                    let seekable = app.snap.seekable && app.snap.state != PlayState::Stopped;
+                    if let Some(p) = super::bar::seek_bar(ui, pos, dur, seekable, "playing") {
+                        app.acts.push(Act::SeekTo(p));
+                    }
+                    ui.horizontal(|ui| {
+                        ui.label(RichText::new(fmt_duration(pos)).size(11.5).color(pal.weak));
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            ui.label(RichText::new(fmt_duration(dur)).size(11.5).color(pal.weak));
+                        });
+                    });
+                    ui.add_space(2.0);
                     ui.horizontal(|ui| {
                         let playing = app.is_playing();
+                        let total = 34.0 * 2.0 + 44.0 + 24.0 + 3.0 * ui.spacing().item_spacing.x;
+                        ui.add_space(((ui.available_width() - total) / 2.0).max(0.0));
                         if widgets::icon_button(ui, Glyph::Previous, 34.0, false, "Previous")
                             .clicked()
                         {
@@ -95,24 +110,17 @@ pub fn draw(app: &mut App, ui: &mut Ui) {
                             ));
                         }
                     });
-                    ui.add_space(4.0);
-                    let (pos, dur) = (app.snap.position, app.snap.duration.max(track.duration));
-                    let seekable = app.snap.seekable && app.snap.state != PlayState::Stopped;
-                    if let Some(p) = super::bar::seek_bar(ui, pos, dur, seekable, "playing") {
-                        app.acts.push(Act::SeekTo(p));
-                    }
-                    ui.horizontal(|ui| {
-                        ui.label(RichText::new(fmt_duration(pos)).size(11.5).color(pal.weak));
-                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            ui.label(RichText::new(fmt_duration(dur)).size(11.5).color(pal.weak));
-                        });
-                    });
-                    ui.add_space(10.0);
-                    signal_path(app, ui, &pal);
                 });
         });
         ui.add_space(24.0);
-        ui.vertical(|ui| lyrics(app, ui, &pal));
+        ui.vertical(|ui| {
+            ui.add_space(2.0);
+            super::bar::status_chips(app, ui, 14.0);
+            ui.add_space(10.0);
+            signal_path(app, ui, &pal);
+            ui.add_space(14.0);
+            lyrics(app, ui, &pal);
+        });
     });
 }
 
@@ -221,5 +229,4 @@ fn lyrics(app: &mut App, ui: &mut Ui, pal: &Palette) {
             });
         }
     }
-    let _ = vec2(0.0, 0.0);
 }

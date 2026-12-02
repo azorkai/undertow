@@ -95,6 +95,11 @@ impl Images {
         None
     }
 
+    /// Downloads still in flight.
+    pub fn pending(&self) -> usize {
+        self.pending.len()
+    }
+
     pub fn loaded(&self) -> usize {
         self.textures.len()
     }

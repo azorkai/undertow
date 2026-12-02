@@ -18,6 +18,19 @@ A fast, native desktop music player for your own server. Undertow streams from *
 - **Light on memory:** audio is streamed through a bounded buffer and covers are decoded at thumbnail size; see the table below.
 - **Private by design:** passwords and tokens live in the operating system's keychain (Windows Credential Manager, macOS Keychain, Secret Service). They are never written to the config file or to logs, and URLs are logged without their query strings.
 
+## Screenshots
+
+<p>
+  <img src="docs/screens/library.png" alt="Album grid with cover art" width="49%">
+  <img src="docs/screens/now-playing.png" alt="Now playing: large cover, FLAC 24/96 to WASAPI exclusive badge, signal path and synchronised lyrics" width="49%">
+</p>
+<p>
+  <img src="docs/screens/album.png" alt="An album with its tracks" width="49%">
+  <img src="docs/screens/queue.png" alt="The play queue" width="49%">
+</p>
+
+The screenshots come from the offline UI tests with invented artists and albums and cover art generated in code (no real artwork). The player state in them is a fixed demo moment, not a recording of a real device.
+
 ## Install
 
 Download a build for your platform from the Releases page, or build from source:
@@ -97,7 +110,9 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 ```
 
-Tests never open a sound device: the engine is driven into a software sink that captures the samples. Screenshots in `docs/screens` are generated from demo data by the UI test suite (`UNDERTOW_WRITE_SCREENS=1 cargo test screens`).
+Tests never open a sound device: the engine is driven into a software sink that captures the samples. Screenshots in `docs/screens` are generated from demo data by the UI test suite (`UNDERTOW_WRITE_SCREENS=1 cargo test screens`). The same suite checks that covers are fetched and drawn.
+
+The Windows executable carries its icon (`assets/undertow.ico`, embedded by `build.rs`). That needs a resource compiler (the Windows SDK's `rc.exe`); without one the build prints a warning and goes on with the default icon.
 
 ## License
 

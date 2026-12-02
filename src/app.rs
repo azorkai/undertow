@@ -124,6 +124,9 @@ pub struct App {
     pub server_info: Load<ServerInfo>,
     pub engine: Engine,
     pub snap: Snapshot,
+    /// Test hook: rewrites the engine snapshot each frame (screenshots show a fixed moment).
+    #[cfg(test)]
+    pub snap_patch: Option<fn(&mut Snapshot)>,
     pub queue: Queue,
     pub view: View,
     pub history: Vec<View>,
@@ -224,6 +227,8 @@ impl App {
             server_info: Load::Idle,
             engine,
             snap: Snapshot::default(),
+            #[cfg(test)]
+            snap_patch: None,
             queue,
             view: View::Albums,
             history: Vec::new(),
@@ -730,6 +735,10 @@ impl App {
         }
         self.drain_engine();
         self.snap = self.engine.snapshot();
+        #[cfg(test)]
+        if let Some(patch) = self.snap_patch {
+            patch(&mut self.snap);
+        }
         if self.snap.state == PlayState::Playing
             && let Some(t) = self.now.track.clone()
             && self.tracker.played(dt) == Some(scrobble::Event::Scrobble)

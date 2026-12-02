@@ -113,6 +113,61 @@ pub fn paint_cover(
     );
 }
 
+/// A rounded status badge: `from`, an arrow and `to` (the arrow is drawn: the bundled fonts have no
+/// arrow glyph). `lit` tints it with the accent (bit-perfect paths). Long text is cut with "...".
+pub fn badge(ui: &mut Ui, from: &str, to: Option<&str>, lit: bool, size: f32) -> Response {
+    let pal = Palette::of(ui);
+    let (fill, line, fg) = if lit {
+        (
+            pal.accent.gamma_multiply(0.14),
+            pal.accent.gamma_multiply(0.55),
+            pal.accent,
+        )
+    } else {
+        (pal.raised, pal.line, pal.weak)
+    };
+    let (padx, pady) = (size * 0.7, size * 0.28);
+    let arrow = if to.is_some() { size * 1.5 } else { 0.0 };
+    let font = FontId::proportional(size);
+    let layout = |ui: &Ui, text: &str, max: f32| {
+        let mut job =
+            egui::text::LayoutJob::simple(text.to_string(), font.clone(), fg, max.max(20.0));
+        job.wrap.max_rows = 1;
+        job.wrap.break_anywhere = true;
+        job.wrap.overflow_character = Some('\u{2026}');
+        ui.painter().layout_job(job)
+    };
+    let room = (ui.available_width() - 2.0 * padx - arrow).max(40.0);
+    let g1 = layout(ui, from, room);
+    let g2 = to.map(|t| layout(ui, t, (room - g1.size().x).max(40.0)));
+    let w = 2.0 * padx + g1.size().x + arrow + g2.as_ref().map_or(0.0, |g| g.size().x);
+    let h = g1.size().y + 2.0 * pady;
+    let (rect, resp) = ui.allocate_exact_size(vec2(w, h), Sense::hover());
+    let r = CornerRadius::same((h / 2.0) as u8);
+    ui.painter().rect_filled(rect, r, fill);
+    ui.painter()
+        .rect_stroke(rect, r, Stroke::new(1.0, line), StrokeKind::Inside);
+    let mut x = rect.left() + padx;
+    let y = rect.center().y;
+    ui.painter()
+        .galley(pos2(x, y - g1.size().y / 2.0), g1.clone(), fg);
+    x += g1.size().x;
+    if let Some(g2) = g2 {
+        let (a0, a1) = (x + size * 0.4, x + size * 1.1);
+        let stroke = Stroke::new(1.4, fg);
+        ui.painter()
+            .line_segment([pos2(a0, y), pos2(a1, y)], stroke);
+        let tip = size * 0.28;
+        ui.painter()
+            .line_segment([pos2(a1 - tip, y - tip), pos2(a1, y)], stroke);
+        ui.painter()
+            .line_segment([pos2(a1 - tip, y + tip), pos2(a1, y)], stroke);
+        x += arrow;
+        ui.painter().galley(pos2(x, y - g2.size().y / 2.0), g2, fg);
+    }
+    resp
+}
+
 #[derive(Clone, Copy, PartialEq)]
 pub enum Glyph {
     Play,

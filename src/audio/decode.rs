@@ -30,6 +30,21 @@ pub struct StreamInfo {
 }
 
 impl StreamInfo {
+    /// Compact badge text: "FLAC 24/96" for lossless files, "MP3 44.1 kHz" otherwise.
+    pub fn short_label(&self) -> String {
+        let codec = self.codec.to_ascii_uppercase().replace("PCM_", "PCM ");
+        let khz = self.sample_rate as f64 / 1000.0;
+        let rate = if (khz - khz.round()).abs() < 1e-9 {
+            format!("{}", khz as u32)
+        } else {
+            format!("{khz:.1}")
+        };
+        match self.bits {
+            Some(b) if self.lossless => format!("{codec} {b}/{rate}"),
+            _ => format!("{codec} {rate} kHz"),
+        }
+    }
+
     /// "FLAC 24-bit / 96 kHz" style label.
     pub fn label(&self) -> String {
         let codec = self.codec.to_ascii_uppercase().replace("PCM_", "PCM ");

@@ -12,6 +12,14 @@ fn check(url: &str, user: &str, password: &str) {
     println!("{}: {} {}", url, info.product, info.version);
     let albums = b.albums(&AlbumList::Newest, 0, 5).unwrap();
     assert!(!albums.is_empty(), "no albums at {url}");
+    // Cover art: the URL must fetch and decode (nothing is kept or shown).
+    let cover = albums
+        .iter()
+        .find_map(|a| a.cover.clone())
+        .unwrap_or_else(|| panic!("no album at {url} has cover art"));
+    let bytes = undertow::net::get_bytes(&b.cover_url(&cover, 128)).unwrap();
+    let img = undertow::images::decode_cover(&bytes, 128).expect("cover decodes");
+    println!("  cover {cover}: {}x{}", img.width(), img.height());
     let (album, tracks) = b.album(&albums[0].id).unwrap();
     println!(
         "  first album: {} - {} ({} tracks)",

@@ -4,7 +4,6 @@ use egui::{Align, Layout, Rect, RichText, Sense, Ui, pos2, vec2};
 
 use crate::app::{Act, App, View};
 use crate::audio::engine::PlayState;
-use crate::audio::output::Path;
 use crate::model::{ItemKind, fmt_duration};
 use crate::queue::Repeat;
 
@@ -64,30 +63,28 @@ pub fn seek_bar(ui: &mut Ui, pos: f64, duration: f64, enabled: bool, id: &str) -
     picked
 }
 
-fn path_label(p: Path) -> &'static str {
-    match p {
-        Path::Null => "Test output",
-        Path::Exclusive => "Exclusive",
-        Path::SharedNative => "Shared",
-        Path::SharedResampled => "Shared, resampled",
-    }
+/// "FLAC 24/96" and "WASAPI exclusive": what the file is and how it reaches the device.
+pub fn signal_parts(app: &App) -> Option<(String, Option<String>)> {
+    let info = app.snap.info.as_ref().or(app.now.info.as_ref())?;
+    let out = app.snap.output.as_ref().or(app.now.output.as_ref());
+    Some((info.short_label(), out.map(|o| o.route_label())))
 }
 
-/// The two honest status chips: what the file is, and how it reaches the device.
-pub fn status_chips(app: &App, ui: &mut Ui, pal: &Palette) {
-    let Some(info) = app.snap.info.as_ref().or(app.now.info.as_ref()) else {
+/// The honest status badge. It is lit only when the track is really bit-perfect.
+pub fn status_chips(app: &App, ui: &mut Ui, size: f32) {
+    let Some((from, to)) = signal_parts(app) else {
         return;
     };
-    ui.label(RichText::new(info.label()).size(12.0).color(pal.weak));
-    if let Some(out) = app.snap.output.as_ref().or(app.now.output.as_ref()) {
-        let bp = app.snap.bit_perfect;
-        let (text, color) = if bp {
-            ("Bit-perfect".to_string(), pal.accent)
-        } else {
-            (path_label(out.path).to_string(), pal.weak)
-        };
-        let resp = ui.label(RichText::new(text).size(12.0).strong().color(color));
-        resp.on_hover_text(format!("{}\nDevice: {}", out.label(), out.device_name));
+    let resp = widgets::badge(ui, &from, to.as_deref(), app.snap.bit_perfect, size);
+    let info = app.snap.info.as_ref().or(app.now.info.as_ref());
+    let out = app.snap.output.as_ref().or(app.now.output.as_ref());
+    if let (Some(i), Some(o)) = (info, out) {
+        resp.on_hover_text(format!(
+            "{}\n{}\nDevice: {}",
+            i.label(),
+            o.label(),
+            o.device_name
+        ));
     }
 }
 
@@ -125,7 +122,7 @@ pub fn draw(app: &mut App, ui: &mut Ui) {
                             )
                             .truncate(),
                         );
-                        ui.horizontal(|ui| status_chips(app, ui, &pal));
+                        status_chips(app, ui, 11.5);
                     }
                     None => {
                         ui.add_space(14.0);

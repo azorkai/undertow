@@ -45,6 +45,16 @@ pub struct OutputFormat {
 }
 
 impl OutputFormat {
+    /// Where the samples go, in a few words: "WASAPI exclusive", "Shared", ...
+    pub fn route_label(&self) -> String {
+        match self.path {
+            Path::Null => "Test output".into(),
+            Path::Exclusive => "WASAPI exclusive".into(),
+            Path::SharedNative => "Shared".into(),
+            Path::SharedResampled => format!("Shared, resampled to {} kHz", trim_khz(self.rate)),
+        }
+    }
+
     pub fn label(&self) -> String {
         let fmt = format!(
             "{} {} kHz",

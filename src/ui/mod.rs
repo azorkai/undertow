@@ -167,4 +167,6 @@ fn banner(app: &mut App, ui: &mut Ui, pal: &Palette) {
 }
 
 #[cfg(test)]
+mod demo_art;
+#[cfg(test)]
 mod tests;
